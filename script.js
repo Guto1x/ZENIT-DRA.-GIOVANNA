@@ -6,6 +6,7 @@ const CONFIG = {
   phoneLabel: "(67) 99288-9429",
   address: "Av. Campo Grande, 1501 - Centro, Mundo Novo - MS, 79980-007",
   cro: "CRO-MS 7090",
+  tel: "+5567992889429",                // para ligar
 };
 
 /* Avaliações reais do Google (pasta "prova social") */
@@ -36,7 +37,42 @@ document.querySelectorAll('[data-config="phone"]').forEach(el => {
   el.target = "_blank";
   el.rel = "noopener";
 });
-$("#whatsFloat").href = waLink("Olá, Dra. Giovanna! Vim pelo site e gostaria de agendar uma consulta.");
+document.querySelectorAll('[data-config="tel"]').forEach(el => (el.href = `tel:${CONFIG.tel}`));
+
+// Mensagens prontas do WhatsApp; sem JS, os links levam ao formulário
+const WA = {
+  consulta: "Olá, Dra. Giovanna! Vim pelo site e gostaria de agendar uma consulta.",
+  urgencia: "Olá, Dra. Giovanna! Estou com dor ou com um dente quebrado e preciso de atendimento de urgência.",
+  duvida: "Olá, Dra. Giovanna! Vim pelo site e tenho uma dúvida:",
+};
+document.querySelectorAll("[data-wa]").forEach(a => {
+  a.href = waLink(WA[a.dataset.wa]);
+  a.target = "_blank";
+  a.rel = "noopener";
+});
+$("#whatsFloat").href = waLink(WA.consulta);
+
+// O botão flutuante some onde a página já mostra o WhatsApp (hero, agendar, rodapé)
+const floatBtn = $("#whatsFloat");
+const heroIntro = $(".act__intro"); // na abertura animada, o texto do hero some com o scroll
+const covered = new Set();
+const updateFloat = () => {
+  const heroShown = covered.has(heroIntro) && (parseFloat(heroIntro.style.opacity || "1") > 0.5);
+  floatBtn.classList.toggle("is-away", heroShown || covered.has($("#agendar")) || covered.has($(".footer")));
+};
+const watch = (el, options) => new IntersectionObserver(entries => {
+  entries.forEach(e => (e.isIntersecting ? covered.add(e.target) : covered.delete(e.target)));
+  updateFloat();
+}, options).observe(el);
+watch(heroIntro, { threshold: 0.15 });
+watch($("#agendar"), { rootMargin: "0px 0px -35% 0px" });
+watch($(".footer"), { rootMargin: "0px 0px -35% 0px" });
+// espera o quadro da animação do hero, que apaga o texto com o scroll
+let floatFrame = 0;
+window.addEventListener("scroll", () => {
+  cancelAnimationFrame(floatFrame);
+  floatFrame = requestAnimationFrame(() => (floatFrame = requestAnimationFrame(updateFloat)));
+}, { passive: true });
 $("#year").textContent = new Date().getFullYear();
 
 // Header ao rolar
@@ -62,43 +98,68 @@ nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMenu
 scrim.addEventListener("click", () => setMenu(false));
 document.addEventListener("keydown", e => e.key === "Escape" && setMenu(false));
 
-// Menu: destaca a seção atual ("onde estou?")
+// Menu: destaca a seção atual ("onde estou?"); no agendamento e no rodapé, nenhuma
 const navLinks = [...nav.querySelectorAll('a[href^="#"]:not(.btn)')];
 const sections = navLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+const endMarks = [...document.querySelectorAll("#agendar, .footer")];
 const markCurrent = () => {
-  const y = window.scrollY + window.innerHeight * 0.35;
+  const y = window.innerHeight * 0.35;
+  const passed = el => el.getBoundingClientRect().top <= y;
   let cur = null;
-  sections.forEach(sec => { if (sec.offsetTop <= y) cur = sec.id; });
+  sections.forEach(sec => { if (passed(sec)) cur = sec.id; });
+  if (endMarks.some(passed)) cur = null;
   navLinks.forEach(a => a.classList.toggle("is-current", a.getAttribute("href") === "#" + cur));
 };
 markCurrent();
 window.addEventListener("scroll", markCurrent, { passive: true });
+
+// Links internos distantes: salto direto, sem atravessar todas as cenas animadas
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const id = a.getAttribute("href").slice(1);
+  const el = id && document.getElementById(id);
+  if (!el || Math.abs(el.getBoundingClientRect().top) < window.innerHeight * 3) return;
+  e.preventDefault();
+  el.scrollIntoView({ behavior: "instant" });
+  history.pushState(null, "", "#" + id);
+});
 
 // Depoimentos
 const track = $("#reviews");
 const initials = n => n.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
 track.innerHTML = REVIEWS.map(r => `
   <article class="review">
-    <span class="review__quote-mark" aria-hidden="true">“</span>
     <p>${r.text}</p>
     <div class="review__foot">
       <span class="review__avatar">${initials(r.name)}</span>
       <div>
         <strong>${r.name}</strong>
-        <div class="stars" aria-label="5 estrelas">★★★★★</div>
+        <div class="stars" role="img" aria-label="5 de 5 estrelas">★★★★★</div>
       </div>
       <span class="review__g">Google</span>
     </div>
   </article>`).join("");
 
-const step = () => (track.firstElementChild?.getBoundingClientRect().width || 300) + 22;
-$("#nextReview").addEventListener("click", () => {
-  const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 5;
-  track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + step() });
-});
-$("#prevReview").addEventListener("click", () => {
-  track.scrollTo({ left: Math.max(0, track.scrollLeft - step()) });
-});
+// guarda o destino: cliques rápidos continuam dele, não do meio do movimento
+let goal = null, goalTimer = 0;
+const slide = dir => {
+  const cards = [...track.children];
+  const spots = cards.map(c => c.offsetLeft - cards[0].offsetLeft);
+  const end = track.scrollWidth - track.clientWidth;
+  const from = goal ?? spots.reduce((best, x, i) =>
+    Math.abs(x - track.scrollLeft) < Math.abs(spots[best] - track.scrollLeft) ? i : best, 0);
+  const last = Math.max(0, spots.findIndex(x => x >= end - 5));
+  goal = dir > 0 ? (from >= last ? 0 : from + 1) : Math.max(0, Math.min(from, last) - 1);
+  track.scrollTo({ left: Math.min(spots[goal], end) });
+  clearTimeout(goalTimer);
+  goalTimer = setTimeout(() => (goal = null), 900);
+};
+// se a pessoa arrastar, vale a posição em que ela parou
+["pointerdown", "wheel", "touchstart"].forEach(type =>
+  track.addEventListener(type, () => (goal = null), { passive: true }));
+$("#nextReview").addEventListener("click", () => slide(1));
+$("#prevReview").addEventListener("click", () => slide(-1));
 
 // FAQ: um aberto por vez
 document.querySelectorAll(".faq details").forEach(d =>
@@ -110,67 +171,92 @@ document.querySelectorAll(".faq details").forEach(d =>
 // Formulário -> WhatsApp
 const form = $("#bookingForm");
 const err = $("#formError");
+const nomeOk = () => form.nome.value.trim().length >= 2;
+const telDigits = () => form.tel.value.replace(/\D/g, "").length;
+const telOk = () => telDigits() >= 10;
+
+// Dicas embaixo de cada campo, lidas pelo leitor de tela
+const addHint = (input, id) => {
+  const el = document.createElement("span");
+  el.className = "field-hint";
+  el.id = id;
+  el.setAttribute("aria-live", "polite");
+  input.after(el);
+  input.setAttribute("aria-describedby", id);
+  return el;
+};
+const hintNome = addHint(form.nome, "nomeHint");
+const hint = addHint(form.tel, "telHint");
+const mark = (input, ok) => {
+  input.classList.toggle("is-ok", ok);
+  input.classList.toggle("is-invalid", !ok);
+  input.setAttribute("aria-invalid", String(!ok));
+};
+const checkNome = () => {
+  const ok = nomeOk();
+  mark(form.nome, ok);
+  hintNome.textContent = ok ? "" : "Informe seu nome";
+};
+const checkTel = () => {
+  const n = telDigits(), ok = n >= 10;
+  mark(form.tel, ok);
+  hint.textContent = ok ? "" : n === 0 ? "Informe seu telefone com DDD" : "Faltam números: use DDD + 9 dígitos";
+};
+
 form.addEventListener("submit", e => {
   e.preventDefault();
-  const nome = form.nome.value.trim();
-  const tel = form.tel.value.trim();
   checkNome();
   checkTel();
-  if (!nome || tel.replace(/\D/g, "").length < 10) {
-    err.textContent = "Preencha seu nome e um telefone com DDD.";
+  if (!nomeOk() || !telOk()) {
+    err.textContent = "Confira os campos destacados: falta seu nome ou um telefone com DDD.";
+    (nomeOk() ? form.tel : form.nome).focus();
     return;
   }
   err.textContent = "";
+  const urgente = form.trat.value.startsWith("Urgência");
   const msg = [
-    "Olá, Dra. Giovanna! Vim pelo site e gostaria de agendar uma consulta.",
+    urgente ? WA.urgencia : WA.consulta,
     "",
-    `*Nome:* ${nome}`,
-    `*Telefone:* ${tel}`,
+    `*Nome:* ${form.nome.value.trim()}`,
+    `*Telefone:* ${form.tel.value.trim()}`,
     `*Tratamento:* ${form.trat.value}`,
     `*Melhor período:* ${form.periodo.value}`,
     form.msg.value.trim() ? `*Mensagem:* ${form.msg.value.trim()}` : "",
   ].filter(Boolean).join("\n");
-  window.open(waLink(msg), "_blank", "noopener");
+  // se o navegador bloquear a nova aba, abre o WhatsApp nesta mesma
+  const tab = window.open(waLink(msg), "_blank");
+  if (tab) tab.opener = null;
+  else window.location.href = waLink(msg);
   sendFeedback();
 });
 
+// Botões que já escolhem o tratamento no formulário (ex.: "Avaliar meu dente")
+document.querySelectorAll("[data-trat]").forEach(a => a.addEventListener("click", () => {
+  form.trat.value = a.dataset.trat;
+  form.trat.dispatchEvent(new Event("change"));
+}));
+
+// Urgência escolhida: mostra o atalho para ligar
+const tratNote = $("#tratNote");
+form.trat.setAttribute("aria-describedby", "tratNote");
+form.trat.addEventListener("change", () => (tratNote.hidden = !form.trat.value.startsWith("Urgência")));
+
 // Validação na hora (ao sair do campo)
-const hint = document.createElement("span");
-hint.className = "field-hint";
-hint.setAttribute("aria-live", "polite");
-form.tel.after(hint);
-const telDigits = () => form.tel.value.replace(/\D/g, "").length;
-const checkNome = () => {
-  const ok = form.nome.value.trim().length >= 2;
-  form.nome.classList.toggle("is-ok", ok);
-  form.nome.classList.toggle("is-invalid", !ok);
-};
-const checkTel = () => {
-  const n = telDigits(), ok = n >= 10;
-  form.tel.classList.toggle("is-ok", ok);
-  form.tel.classList.toggle("is-invalid", !ok);
-  hint.textContent = ok ? "" : n === 0 ? "Informe seu telefone com DDD" : "Faltam números: use DDD + 9 dígitos";
-};
 form.nome.addEventListener("blur", () => form.nome.value && checkNome());
 form.tel.addEventListener("blur", () => form.tel.value && checkTel());
 form.nome.addEventListener("input", () => form.nome.classList.contains("is-invalid") && checkNome());
-form.tel.addEventListener("input", () => (form.tel.classList.contains("is-invalid") || telDigits() >= 10) && checkTel());
+form.tel.addEventListener("input", () => (form.tel.classList.contains("is-invalid") || telOk()) && checkTel());
 
-// Máscara simples de telefone
+// Máscara de telefone; aceita número colado com +55 ou com 0 na frente
 form.tel.addEventListener("input", e => {
-  const d = e.target.value.replace(/\D/g, "").slice(0, 11);
+  let d = e.target.value.replace(/\D/g, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  d = d.slice(0, 11);
   e.target.value = d.length > 6
     ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`
     : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
 });
-
-// Animações de entrada
-const io = new IntersectionObserver(entries => {
-  entries.forEach(en => {
-    if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); }
-  });
-}, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
 // Feedback no botão de envio
 const sendBtn = $("#sendBtn");
@@ -187,7 +273,8 @@ function sendFeedback() {
   sendBtn.classList.add("is-sent");
   setLabel("Abrindo o WhatsApp…");
   sendTimers = [
-    setTimeout(() => setLabel("✓ Mensagem pronta"), 900),
-    setTimeout(() => { setLabel("Enviar pelo WhatsApp"); sendBtn.classList.remove("is-sent"); }, 3900),
+    // nada foi enviado ainda: o envio acontece no WhatsApp
+    setTimeout(() => setLabel("Agora é só tocar em enviar no WhatsApp"), 900),
+    setTimeout(() => { setLabel("Enviar pelo WhatsApp"); sendBtn.classList.remove("is-sent"); }, 6000),
   ];
 }

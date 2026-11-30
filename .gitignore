@@ -6,3 +6,7 @@ assets/img/gi sem uniforme.png
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Vídeos de referência de outros sites e arquivos da ferramenta de design (ficam só no computador)
+ref/
+.impeccable/
