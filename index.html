@@ -4,11 +4,10 @@
   <!-- primeiro: o script abaixo precisa da largura real da tela (no Safari, sem isto, ela é 980px) -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Google tag (Google Analytics / Tag Manager) -->
+  <!-- Google Tag Manager: o evento inicial é registrado na hora; só o arquivo espera -->
   <script>
     window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
     // Carrega depois que a página está pronta, para não travar a abertura no celular;
     // se a pessoa tocar antes em um link ou botão, carrega na hora
     (function () {
@@ -40,9 +39,9 @@
           !c.saveData && !/(^|-)2g$/.test(c.effectiveType || '')) document.documentElement.classList.add('scrub');
     })();
   </script>
-  <title>Dra. Giovanna Pezenti Cavalcante | Cirurgiã-Dentista em Mundo Novo - MS</title>
-  <meta name="description" content="Consultório odontológico da Dra. Giovanna Pezenti Cavalcante, cirurgiã-dentista em Mundo Novo - MS. Especialista em Endodontia e Ortodontia. Restaurações estéticas, clareamento dental, clínica geral e atendimento de urgência, com cuidado e atenção. Nota 5,0 no Google.">
-  <meta property="og:title" content="Dra. Giovanna Pezenti Cavalcante | Cirurgiã-Dentista">
+  <title>Dentista em Mundo Novo - MS | Dra. Giovanna Pezenti</title>
+  <meta name="description" content="Dentista em Mundo Novo - MS, na Av. Campo Grande. Dra. Giovanna Pezenti, especialista em Endodontia e Ortodontia. Atende urgência. Agende pelo WhatsApp.">
+  <meta property="og:title" content="Dra. Giovanna Pezenti | Dentista em Mundo Novo - MS">
   <meta property="og:description" content="Endodontia, Ortodontia, estética do sorriso e clínica geral com cuidado, técnica e carinho. Nota 5,0 no Google.">
   <meta property="og:image" content="https://dragiovannapezenti.com.br/assets/img/og-capa.jpg">
   <meta property="og:image:width" content="1200">
@@ -88,7 +87,17 @@
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "19:00" },
       { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "08:00", "closes": "13:00" }
     ],
-    "areaServed": { "@type": "City", "name": "Mundo Novo" },
+    "hasMap": "https://www.google.com/maps?q=Av.+Campo+Grande,+1501+-+Centro,+Mundo+Novo+-+MS,+79980-007",
+    "areaServed": { "@type": "City", "name": "Mundo Novo, MS" },
+    "availableService": [
+      { "@type": "MedicalProcedure", "name": "Restaurações estéticas" },
+      { "@type": "MedicalProcedure", "name": "Endodontia (tratamento de canal)" },
+      { "@type": "MedicalProcedure", "name": "Ortodontia" },
+      { "@type": "MedicalProcedure", "name": "Clareamento dental" },
+      { "@type": "MedicalProcedure", "name": "Restaurações indiretas" },
+      { "@type": "MedicalProcedure", "name": "Clínica geral" },
+      { "@type": "MedicalProcedure", "name": "Atendimento de urgência odontológica" }
+    ],
     "medicalSpecialty": ["Endodontia", "Ortodontia", "Odontologia estética", "Clínica geral"],
     "sameAs": ["https://www.instagram.com/dragiovannapezenti/"],
     "employee": {
@@ -105,7 +114,7 @@
     "@type": "WebPage",
     "@id": "https://dragiovannapezenti.com.br/#pagina",
     "url": "https://dragiovannapezenti.com.br/",
-    "name": "Dra. Giovanna Pezenti Cavalcante | Cirurgiã-Dentista em Mundo Novo - MS",
+    "name": "Dentista em Mundo Novo - MS | Dra. Giovanna Pezenti",
     "about": { "@id": "https://dragiovannapezenti.com.br/#consultorio" },
     "primaryImageOfPage": {
       "@type": "ImageObject",
@@ -118,6 +127,8 @@
   </script>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T7R9Q3TN" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <!-- ============ HEADER ============ -->
 <header class="header" id="topo">
@@ -253,34 +264,34 @@
       <div class="treat__viewport">
         <ul class="treat__track">
           <li class="treat__card">
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/esteticas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/esteticas.webp" alt="" width="559" height="975" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/esteticas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/esteticas.webp" alt="Ilustração 3D de restauração estética em dente" width="559" height="975" loading="lazy" decoding="async"></picture>
             <h3>Restaurações estéticas</h3>
             <p>Resinas que devolvem forma, cor e harmonia aos dentes, com acabamento natural e discreto.</p>
           </li>
           <li class="treat__card">
             <span class="treat__tag">Especialidade</span>
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/endodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/endodontia.webp" alt="" width="508" height="990" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/endodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/endodontia.webp" alt="Ilustração 3D de tratamento de canal (endodontia)" width="508" height="990" loading="lazy" decoding="async"></picture>
             <h3>Endodontia</h3>
             <p>Tratamento de canal com técnica conservadora, que preserva ao máximo o seu dente.</p>
           </li>
           <li class="treat__card">
             <span class="treat__tag">Especialidade</span>
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/ortodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/ortodontia.webp" alt="" width="780" height="978" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/ortodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/ortodontia.webp" alt="Ilustração 3D de aparelho ortodôntico" width="780" height="978" loading="lazy" decoding="async"></picture>
             <h3>Ortodontia</h3>
             <p>Alinhamento e correção da posição dos dentes, com planejamento individual para cada paciente.</p>
           </li>
           <li class="treat__card">
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clareamento-m.webp"><img class="treat__art" src="assets/3d/tratamentos/clareamento.webp" alt="" width="513" height="992" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clareamento-m.webp"><img class="treat__art" src="assets/3d/tratamentos/clareamento.webp" alt="Ilustração 3D de dente após clareamento dental" width="513" height="992" loading="lazy" decoding="async"></picture>
             <h3>Clareamento dental</h3>
             <p>Clareamento com proteção da gengiva e acompanhamento, para um resultado bonito e seguro.</p>
           </li>
           <li class="treat__card">
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/indiretas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/indiretas.webp" alt="" width="546" height="1083" style="--k: 1.1" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/indiretas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/indiretas.webp" alt="Ilustração 3D de restauração indireta sob medida" width="546" height="1083" style="--k: 1.1" loading="lazy" decoding="async"></picture>
             <h3>Restaurações indiretas</h3>
             <p>Peças feitas sob medida para recuperar dentes mais comprometidos, com resistência e estética.</p>
           </li>
           <li class="treat__card">
-            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clinica-m.webp"><img class="treat__art treat__art--lado" src="assets/3d/tratamentos/clinica.webp" alt="" width="1225" height="1006" style="--k: 1.02" loading="lazy" decoding="async"></picture>
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clinica-m.webp"><img class="treat__art treat__art--lado" src="assets/3d/tratamentos/clinica.webp" alt="Ilustração 3D de dentes saudáveis, clínica geral" width="1225" height="1006" style="--k: 1.02" loading="lazy" decoding="async"></picture>
             <h3>Clínica geral</h3>
             <p>Consultas de rotina, limpeza e prevenção, para cuidar da saúde da boca antes que vire problema.</p>
           </li>
