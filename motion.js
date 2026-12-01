@@ -10,14 +10,16 @@
 (() => {
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const lite = root.classList.contains("lite"); // celular: versão leve
   const clamp = v => Math.min(1, Math.max(0, v));
   root.classList.add("motion");
 
   /* ---------- 1. A seção de baixo para quando o fim dela chega à tela ---------- */
   const unders = [...document.querySelectorAll(".cover__under")];
-  const hold = () => unders.forEach(el => {
-    el.style.top = `${Math.min(0, innerHeight - el.offsetHeight)}px`;
-  });
+  const hold = () => {
+    const tops = unders.map(el => Math.min(0, innerHeight - el.offsetHeight)); // mede tudo antes de escrever
+    unders.forEach((el, i) => { el.style.top = `${tops[i]}px`; });
+  };
   const sizes = new ResizeObserver(hold);
   unders.forEach(el => sizes.observe(el)); // as dúvidas mudam de altura ao abrir
   addEventListener("resize", hold);
@@ -27,16 +29,18 @@
   const press = document.getElementById("imprensa"); // invólucro: não fica preso, a medida é estável
   const card = press.querySelector(".press__card");
   const main = card.querySelector(".press__main");
-  let pending = 0, shape = "", room = 0;
-  // o recorte nunca passa da margem do texto
+  let pending = 0, shape = "", room = 0, pressTop = 0;
+  // o recorte nunca passa da margem do texto; a posição é medida só quando a página muda de tamanho
   const measure = () => {
     room = Math.min(innerWidth * 0.08, parseFloat(getComputedStyle(main).paddingLeft) - 6);
+    pressTop = press.getBoundingClientRect().top + scrollY;
   };
+  new ResizeObserver(() => { measure(); ask(); }).observe(document.body);
   const open = () => {
     pending = 0;
     let next = "";
-    if (!reduced.matches) {
-      const p = clamp((innerHeight - press.getBoundingClientRect().top) / (innerHeight * 0.85));
+    if (!reduced.matches && !lite) {
+      const p = clamp((innerHeight - (pressTop - scrollY)) / (innerHeight * 0.85));
       const k = 1 - p * p * (3 - 2 * p);
       const side = k * room;
       next = k ? `inset(${k * innerHeight * 0.07}px ${side}px 0 ${side}px round ${k * 36}px)` : "";
@@ -85,20 +89,26 @@
   const cards = [...track.children];
   const bar = treat.querySelector(".treat__progress span");
   const shortScreen = matchMedia("(max-height: 560px)");
+  const touch = matchMedia("(pointer: coarse)");
   const drum = document.createElement("div");
   drum.className = "treat__drum";
   drum.setAttribute("aria-hidden", "true");
   drum.inert = true;
-  let tOn = false, travel = 0, sceneTop = 0, tFrame = 0, R = 1, step = 0, built = "";
+  // as cópias da ilustração carregam já: no Safari, imagem "lazy" dentro do 3D pode nunca carregar
+  const faceHTML = cards.map(c => c.innerHTML.replace(/loading="lazy"/g, 'loading="eager" fetchpriority="low"'));
+  let tOn = false, travel = 0, sceneTop = 0, sceneRun = 1, tFrame = 0, R = 1, step = 0, half = 0, horizon = 0, built = "";
+  let groups = [], shown = [], near = false, size = null;
 
   const build = (W, H, gap) => {
     const key = `${W}x${H}x${gap}x${R}`;
     if (key === built) return;
     built = key;
-    const n = Math.max(10, Math.ceil(W / 26)); // tiras de ~26px: a curva fica lisa
+    // tiras de ~26px no computador; no celular, ~40px: metade das camadas, a curva continua lisa
+    const n = Math.max(8, Math.ceil(W / (touch.matches ? 40 : 26)));
     const sw = W / n;
-    const frag = document.createDocumentFragment();
-    cards.forEach((card, i) => {
+    groups = cards.map((card, i) => {
+      const group = document.createElement("div"); // um grupo por painel: some inteiro quando vira de costas
+      group.className = "treat__face";
       const center = i * step; // posição do centro do painel ao longo da curva
       for (let j = 0; j < n; j++) {
         const strip = document.createElement("div");
@@ -109,21 +119,31 @@
         strip.style.transform = `rotateY(${angle}rad) translateZ(${R}px)`;
         const face = document.createElement("div");
         face.className = "treat__card";
-        face.innerHTML = card.innerHTML;
+        face.innerHTML = faceHTML[i];
         face.style.left = `${-j * sw}px`;
         strip.appendChild(face);
-        frag.appendChild(strip);
+        group.appendChild(strip);
       }
+      return group;
     });
-    drum.replaceChildren(frag);
+    // nascem desligados: tRender liga só os que aparecem
+    groups.forEach(g => { g.style.display = "none"; });
+    shown = groups.map(() => false);
+    drum.replaceChildren(...groups);
   };
 
   const tRender = () => {
     tFrame = 0;
     if (!tOn) return;
-    const p = clamp((scrollY - sceneTop) / Math.max(1, scene.offsetHeight - innerHeight));
-    drum.style.transform = `translateZ(${-R}px) rotateY(${-(p * travel) / R}rad)`;
+    const p = clamp((scrollY - sceneTop) / sceneRun);
+    const turn = (p * travel) / R;
+    drum.style.transform = `translateZ(${-R}px) rotateY(${-turn}rad)`;
     bar.style.transform = `scaleX(${p})`;
+    // painel que já passou da borda visível do cilindro sai da tela: menos camadas para a placa de vídeo
+    groups.forEach((g, i) => {
+      const vis = Math.abs((i * step) / R - turn) - half < horizon;
+      if (vis !== shown[i]) { shown[i] = vis; g.style.display = vis ? "" : "none"; }
+    });
   };
   const tMeasure = () => {
     if (!tOn) return;
@@ -135,15 +155,21 @@
     const P = Math.max(innerWidth, R * 1.1);
     step = W + gap;
     travel = step * (cards.length - 1);
+    half = W / 2 / R;
+    // a partir deste ângulo a face do cilindro fica de costas para quem olha (câmera a P da frente)
+    horizon = Math.acos(R / (P + R)) + 0.08;
     viewport.style.height = `${H}px`;
     viewport.style.perspective = `${P}px`;
-    build(W, H, gap);
-    scene.style.height = `${innerHeight + travel * 0.75}px`; // os painéis andam um pouco mais rápido que o scroll
+    size = [W, H, gap];
+    if (near) build(...size);
+    // no computador os painéis andam um pouco mais rápido que o scroll; no toque, acompanham o dedo
+    scene.style.height = `${innerHeight + travel * (touch.matches ? 1 : 0.75)}px`;
+    sceneRun = Math.max(1, scene.offsetHeight - innerHeight);
     sceneTop = scene.getBoundingClientRect().top + scrollY;
     tRender();
   };
   const tChoose = () => {
-    const want = !reduced.matches && !shortScreen.matches;
+    const want = !lite && !reduced.matches && !shortScreen.matches;
     if (want === tOn) return tMeasure();
     tOn = want;
     treat.classList.toggle("is-scrub", tOn);
@@ -151,6 +177,8 @@
     else {
       drum.remove();
       drum.replaceChildren();
+      groups = [];
+      shown = [];
       built = "";
       scene.style.height = viewport.style.height = viewport.style.perspective = "";
     }
@@ -162,5 +190,12 @@
   document.fonts && document.fonts.ready.then(tMeasure);
   reduced.addEventListener("change", tChoose);
   shortScreen.addEventListener("change", tChoose);
+  // as tiras e as ilustrações só são criadas quando a seção está chegando
+  new IntersectionObserver((entries, io) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    near = true;
+    if (tOn && size) { build(...size); tRender(); }
+  }, { rootMargin: "200% 0px" }).observe(scene);
   tChoose();
 })();

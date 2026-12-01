@@ -22,26 +22,39 @@
 
   /* ---------- Cor do cabeçalho conforme a seção atrás dele ---------- */
   // com seções que se cobrem, vale a última do HTML: é a que está por cima
+  const lite = root.classList.contains("lite"); // celular: rolagem normal, sem cena nem dente
+  if (lite) act.dataset.theme = "dark"; // lá a abertura é verde
   const themed = [...document.querySelectorAll("[data-theme]")];
-  let panelOpen = 0;
-  const themeHeader = () => {
+  let panelOpen = 0, on = false, themeFrame = 0;
+  // só lê medidas: quem chama aplica o resultado depois, sem forçar o navegador a recalcular a página
+  const darkHeader = () => {
     const y = 36;
     const over = el => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom > y; };
     const front = themed.filter(over).pop();
-    header.classList.toggle("is-dark", front ? front.dataset.theme === "dark" : panelOpen > 0.9 && over(act));
+    return front ? front.dataset.theme === "dark" : panelOpen > 0.9 && over(act);
   };
-  addEventListener("scroll", themeHeader, { passive: true });
-  addEventListener("resize", themeHeader);
+  const themeHeader = () => { themeFrame = 0; header.classList.toggle("is-dark", darkHeader()); };
+  // com a cena ligada, render() já cuida do cabeçalho no mesmo quadro
+  const askTheme = () => { if (!on && !themeFrame) themeFrame = requestAnimationFrame(themeHeader); };
+  addEventListener("scroll", askTheme, { passive: true });
+  addEventListener("resize", askTheme);
   themeHeader();
+
+  if (lite) return;
 
   const conn = navigator.connection || {};
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const short = matchMedia("(max-height: 560px)");
   const narrow = matchMedia("(max-width: 920px)");
-  if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "")) return;
+  if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "")) return root.classList.remove("scrub");
 
-  const small = narrow.matches; // tamanho das imagens: decidido uma vez, ao abrir
-  const dir = small ? "m" : "d";
+
+  // O primeiro quadro vem já; os outros esperam a página abrir ou a pessoa começar a rolar
+  const calm = new Promise(done => {
+    const idle = () => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 1500 }) : done());
+    ["scroll", "touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, done, { once: true, passive: true }));
+    if (document.readyState === "complete") idle(); else addEventListener("load", () => setTimeout(idle, 300));
+  });
 
   /* ---------- Sequência de imagens desenhada em um canvas ---------- */
   function flipbook(canvas, base, count, loop) {
@@ -60,25 +73,37 @@
       const i = nearest(wanted);
       if (i < 0 || i === drawn) return;
       const img = frames[i];
-      if (canvas.width !== img.naturalWidth) {
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0);
       drawn = i;
       canvas.dataset.frame = i;
     };
-    const load = i => new Promise(done => {
+    // cada quadro fica guardado já decodificado (ImageBitmap): o Safari não decodifica de novo no meio
+    // do scroll, e a decodificação do arquivo acontece fora da linha principal, sem travar o toque
+    const viaImage = url => new Promise(done => {
       const img = new Image();
-      img.onload = () => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => {
-        frames[i] = img;
-        paint();
-        done(true);
-      });
-      img.onerror = () => done(false);
-      img.src = `${base}/${dir}/${String(i).padStart(3, "0")}.webp`;
+      img.onload = () => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => done(img));
+      img.onerror = () => done(null);
+      img.src = url;
     });
+    const fetchBitmap = url => fetch(url)
+      .then(r => (r.ok ? r.blob() : Promise.reject()))
+      .then(blob => createImageBitmap(blob));
+    const load = i => {
+      const url = `${base}/d/${String(i).padStart(3, "0")}.webp`;
+      return (window.createImageBitmap && window.fetch ? fetchBitmap(url).catch(() => viaImage(url)) : viaImage(url))
+        .then(frame => {
+          if (!frame) return false;
+          frames[i] = frame;
+          paint();
+          return true;
+        });
+    };
     return {
       show(i) { wanted = loop ? i % count : clamp(i, 0, count - 1); paint(); },
       get ready() { return drawn >= 0; },
@@ -88,6 +113,7 @@
         const order = [...new Set([8, 4, 2, 1].flatMap(s =>
           Array.from({ length: Math.ceil(count / s) }, (_, k) => k * s)))].filter(Boolean);
         (async () => {
+          await calm;
           const worker = async () => { while (order.length) await load(order.shift()); };
           await Promise.all(Array.from({ length: 6 }, worker));
         })();
@@ -105,9 +131,9 @@
   tooth.height = 910;
   layer.append(tooth);
 
-  const TURN = small ? 60 : 120; // imagens em uma volta completa
+  const TURN = 120; // imagens em uma volta completa
   const spin = flipbook(tooth, "assets/3d/dente", TURN, true);
-  const ENDO = small ? 64 : 107;
+  const ENDO = 107;
   const endoCanvas = endo.querySelector("canvas");
   const canal = flipbook(endoCanvas, "assets/3d/endo", ENDO, false);
 
@@ -154,7 +180,15 @@
     counters.forEach(set => set(value));
   }
 
-  let on = false, M = null, spinNow = 0, spinTo = 0, canalNow = 0, canalTo = 0, raf = 0, last = 0;
+  // escreve um estilo só quando o valor muda (cada escrita custa recálculo, mesmo igual)
+  let written = new Map();
+  const put = (el, prop, value) => {
+    let w = written.get(el);
+    if (!w) written.set(el, w = {});
+    if (w[prop] !== value) { w[prop] = value; el.style[prop] = value; }
+  };
+
+  let M = null, spinNow = 0, spinTo = 0, canalNow = 0, canalTo = 0, raf = 0, last = 0;
 
   /* ---------- Medidas: só quando o tamanho da página muda ---------- */
   const top = el => el.getBoundingClientRect().top + scrollY;
@@ -186,55 +220,58 @@
     if (!on) return;
     const y = scrollY;
 
-    // 1. O painel toma a tela e a Dra. ocupa o lugar do dente na frente do nome
+    // Contas e leituras primeiro, escritas depois: a página é medida uma vez por quadro
     const p = clamp((y - M.a0) / M.travel);
     panelOpen = ease(0.07, 0.28, p);
+    const { stops } = M;
+    let i = 0;
+    while (i < stops.length - 2 && y >= stops[i + 1]) i++;
+    const raw = clamp((y - stops[i]) / (stops[i + 1] - stops[i]));
+    const host = y >= stops[2] ? slot.endo : layer;
+    const from = host === layer ? (i < 2 ? slot.hero : slot.endo).getBoundingClientRect() : null;
+    const dark = darkHeader();
+
+    // 1. O painel toma a tela e a Dra. ocupa o lugar do dente na frente do nome
     const f = M.panelFrom, k = 1 - panelOpen;
-    panel.style.clipPath = `inset(${f.t * k}px ${f.r * k}px ${f.b * k}px ${f.l * k}px round ${f.radius * k}px)`;
+    put(panel, "clipPath", k ? `inset(${f.t * k}px ${f.r * k}px ${f.b * k}px ${f.l * k}px round ${f.radius * k}px)` : "inset(0px)");
     const out = ease(0.03, 0.07, p); // rápido: o botão não fica cinza, parecendo desativado
     heroText.forEach(el => {
-      el.style.opacity = 1 - out;
-      el.style.transform = `translateY(${-28 * out}px)`;
-      el.style.visibility = out > 0.98 ? "hidden" : "";
+      put(el, "opacity", `${1 - out}`);
+      put(el, "transform", `translateY(${-28 * out}px)`);
+      put(el, "visibility", out > 0.98 ? "hidden" : "");
     });
     const rise = ease(0.16, 0.38, p); // sobe junto com o painel, assim que o dente sai
-    dra.style.transform = `translate(-50%, ${(1 - rise) * M.draDrop}px)`;
-    dra.style.visibility = rise > 0 ? "" : "hidden";
-    glow.style.opacity = rise;
+    put(dra, "transform", `translate(-50%, ${(1 - rise) * M.draDrop}px)`);
+    put(dra, "visibility", rise > 0 ? "visible" : "hidden");
+    put(glow, "opacity", `${rise}`);
     const bioIn = ease(0.34, 0.46, p);
-    bio.style.opacity = bioIn;
-    bio.style.transform = `translateY(${(1 - bioIn) * 20}px)`;
+    put(bio, "opacity", `${bioIn}`);
+    put(bio, "transform", `translateY(${(1 - bioIn) * 20}px)`);
     // conta quando os números aparecem; recomeça só se a pessoa voltar ao início
     if (bioIn > 0.25 && !counted) countUp();
     else if (bioIn === 0 && (counted || counting)) countReset(0);
 
     // 2. O caminho do dente
-    const { stops } = M;
-    let i = 0;
-    while (i < stops.length - 2 && y >= stops[i + 1]) i++;
-    const raw = clamp((y - stops[i]) / (stops[i + 1] - stops[i]));
     spinTo = mix(TURNS[i], TURNS[i + 1], raw);
 
     // preso na vaga da endodontia, ele rola junto com a seção; solto na camada fixa, ele viaja.
     // O caminho termina na endodontia: depois dela, o dente sai com a seção
     const handed = canal.ready && y >= M.e0;
-    const host = y >= stops[2] ? slot.endo : layer;
     if (tooth.parentElement !== host) {
       host.append(tooth);
-      if (host !== layer) tooth.style.transform = "";
+      if (host !== layer) put(tooth, "transform", "");
     }
     // na cena da Dra. não há dente: ele só volta com a endodontia
-    tooth.style.visibility = handed || (y >= stops[2] && y < stops[3]) ? "hidden" : "";
-    endoCanvas.style.visibility = handed ? "" : "hidden";
+    put(tooth, "visibility", handed || (y >= stops[2] && y < stops[3]) ? "hidden" : "");
+    put(endoCanvas, "visibility", handed ? "" : "hidden");
 
-    if (host === layer) {
-      const from = (i < 2 ? slot.hero : slot.endo).getBoundingClientRect();
+    if (from) {
       let h = from.height, cx = from.left + from.width / 2, cy = from.top + h / 2;
       if (i === 1) { // sai por baixo
         cy = mix(cy, M.vh + h / 2 + 24, raw * raw * (3 - 2 * raw));
       }
       const s = h / 910;
-      tooth.style.transform = `translate3d(${cx - 260 * s}px, ${cy - 455 * s}px, 0) scale(${s})`;
+      put(tooth, "transform", `translate3d(${cx - 260 * s}px, ${cy - 455 * s}px, 0) scale(${s})`);
     }
 
     // 3. Tratamento de canal
@@ -242,9 +279,9 @@
     canalTo = (videoAt(e) - V0) / (V1 - V0);
     let now = 0;
     marks.forEach((m, n) => { if (e >= m) now = n; });
-    steps.forEach((li, n) => li.classList.toggle("is-on", n === now));
+    steps.forEach((li, n) => { if (li.classList.contains("is-on") !== (n === now)) li.classList.toggle("is-on", n === now); });
 
-    themeHeader();
+    if (header.classList.contains("is-dark") !== dark) header.classList.toggle("is-dark", dark);
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
   }
 
@@ -267,25 +304,28 @@
     on = true;
     root.classList.add("scrub");
     countReset(0);
-    if (scrollY < 10) layer.classList.add("is-entering");
     document.body.append(layer);
     measure();
     render();
   }
   function disable() {
+    root.classList.remove("scrub"); // pode ter vindo ligada do <head>
     if (!on) return;
     on = false;
     panelOpen = 0;
     countReset(1);
-    root.classList.remove("scrub");
     layer.append(tooth);
     layer.remove();
     [panel, dra, glow, bio, endoCanvas, tooth, ...heroText].forEach(el => el.removeAttribute("style"));
+    written = new Map();
     themeHeader();
   }
   const choose = async () => {
     if (reduced.matches || short.matches) return disable();
-    if (await spin.start()) enable(); else disable();
+    enable(); // a cena já nasce montada; o dente entra quando o primeiro quadro chega
+    const entering = !spin.ready;
+    if (!(await spin.start())) return disable();
+    if (on && entering && scrollY < 10) layer.classList.add("is-entering");
   };
 
   let pending = 0;

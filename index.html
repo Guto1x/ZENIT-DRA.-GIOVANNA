@@ -1,15 +1,45 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <!-- primeiro: o script abaixo precisa da largura real da tela (no Safari, sem isto, ela é 980px) -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Google tag (Google Analytics / Tag Manager) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T7R9Q3TN"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    // Carrega depois que a página está pronta, para não travar a abertura no celular;
+    // se a pessoa tocar antes em um link ou botão, carrega na hora
+    (function () {
+      var done = false;
+      function go() {
+        if (done) return;
+        done = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T7R9Q3TN';
+        document.head.appendChild(s);
+      }
+      addEventListener('pointerdown', function (e) {
+        if (e.target.closest && e.target.closest('a, button')) go();
+      }, { passive: true, capture: true });
+      addEventListener('load', function () {
+        setTimeout(function () { window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2000 }) : go(); }, 3500);
+      });
+    })();
   </script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // A abertura animada é decidida antes do primeiro desenho, para a página não pular
+    // (mesmas condições de scroll3d.js)
+    (function () {
+      var c = navigator.connection || {};
+      // celular: versão leve, com rolagem normal (a Dra. na abertura, endodontia parada, tratamentos em sequência)
+      if (matchMedia('(max-width: 920px)').matches) document.documentElement.classList.add('lite');
+      else if (!matchMedia('(prefers-reduced-motion: reduce), (max-height: 560px)').matches &&
+          !c.saveData && !/(^|-)2g$/.test(c.effectiveType || '')) document.documentElement.classList.add('scrub');
+    })();
+  </script>
   <title>Dra. Giovanna Pezenti Cavalcante | Cirurgiã-Dentista em Mundo Novo - MS</title>
   <meta name="description" content="Consultório odontológico da Dra. Giovanna Pezenti Cavalcante, cirurgiã-dentista em Mundo Novo - MS. Especialista em Endodontia e Ortodontia. Restaurações estéticas, clareamento dental, clínica geral e atendimento de urgência, com cuidado e atenção. Nota 5,0 no Google.">
   <meta property="og:title" content="Dra. Giovanna Pezenti Cavalcante | Cirurgiã-Dentista">
@@ -27,10 +57,10 @@
   <meta name="theme-color" content="#f8f6f2">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201d">
+  <link rel="preload" href="assets/fonts/magnolia-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/magnolia-medium.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261201za">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -93,7 +123,7 @@
 <header class="header" id="topo">
   <div class="container header__inner">
     <a href="#topo" class="header__logo" aria-label="Dra. Giovanna Pezenti Cavalcante - início">
-      <img src="assets/img/icone-verde-bold.png" alt="" class="header__icon">
+      <img src="assets/img/icone-verde-bold.webp" alt="" width="114" height="124" class="header__icon">
       <span class="header__name">
         <span class="header__dra">Dra.</span>
         <span class="header__full">Giovanna Pezenti</span>
@@ -132,7 +162,7 @@
         <p class="act__place">Cirurgiã-dentista · Mundo Novo - MS · <strong>Nota 5,0 no Google</strong></p>
       </div>
       <div class="slot slot--hero" data-slot="hero">
-        <img src="assets/3d/dente/d/000.webp" alt="Ilustração 3D de um dente molar com três raízes" width="520" height="910" fetchpriority="high">
+        <picture><source media="(max-width: 920px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img src="assets/3d/dente/d/000.webp" alt="Ilustração 3D de um dente molar com três raízes" width="520" height="910" fetchpriority="high"></picture>
       </div>
       <div class="act__intro">
         <p class="lead">
@@ -152,7 +182,7 @@
     <div class="act__panel">
       <div class="act__glow" aria-hidden="true"></div>
       <span class="act__word act__word--light" aria-hidden="true"><span class="act__title-dra">Dra.</span>Giovanna</span>
-      <img class="act__dra" src="assets/img/dra-giovanna-blazer.webp" alt="Dra. Giovanna Pezenti Cavalcante, cirurgiã-dentista" width="772" height="1480">
+      <picture><source media="(max-width: 920px)" srcset="assets/img/dra-giovanna-blazer-m.webp"><img class="act__dra" src="assets/img/dra-giovanna-blazer.webp" alt="Dra. Giovanna Pezenti Cavalcante, cirurgiã-dentista" width="772" height="1480" fetchpriority="low" decoding="async"></picture>
       <div class="act__bio">
         <h2>Dra. Giovanna Pezenti</h2>
         <p>Cirurgiã-dentista, especialista em Endodontia e Ortodontia.</p>
@@ -196,7 +226,7 @@
         <p class="endo3d__comfort">Feito com anestesia: você não sente dor durante o tratamento.</p>
         <div class="endo3d__actions">
           <a href="#agendar" class="btn btn--light endo3d__cta" data-trat="Endodontia (tratamento de canal)">Avaliar meu dente</a>
-          <p class="endo3d__note">Ilustração 3D educativa. <a href="#tratamentos">Pular animação</a></p>
+          <p class="endo3d__note">Ilustração 3D educativa. <a class="endo3d__skip" href="#tratamentos">Pular animação</a></p>
         </div>
       </div>
       <div class="endo3d__visual">
@@ -223,34 +253,34 @@
       <div class="treat__viewport">
         <ul class="treat__track">
           <li class="treat__card">
-            <img class="treat__art" src="assets/3d/tratamentos/esteticas.webp" alt="" width="559" height="975" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/esteticas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/esteticas.webp" alt="" width="559" height="975" loading="lazy" decoding="async"></picture>
             <h3>Restaurações estéticas</h3>
             <p>Resinas que devolvem forma, cor e harmonia aos dentes, com acabamento natural e discreto.</p>
           </li>
           <li class="treat__card">
             <span class="treat__tag">Especialidade</span>
-            <img class="treat__art" src="assets/3d/tratamentos/endodontia.webp" alt="" width="508" height="990" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/endodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/endodontia.webp" alt="" width="508" height="990" loading="lazy" decoding="async"></picture>
             <h3>Endodontia</h3>
             <p>Tratamento de canal com técnica conservadora, que preserva ao máximo o seu dente.</p>
           </li>
           <li class="treat__card">
             <span class="treat__tag">Especialidade</span>
-            <img class="treat__art" src="assets/3d/tratamentos/ortodontia.webp" alt="" width="780" height="978" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/ortodontia-m.webp"><img class="treat__art" src="assets/3d/tratamentos/ortodontia.webp" alt="" width="780" height="978" loading="lazy" decoding="async"></picture>
             <h3>Ortodontia</h3>
             <p>Alinhamento e correção da posição dos dentes, com planejamento individual para cada paciente.</p>
           </li>
           <li class="treat__card">
-            <img class="treat__art" src="assets/3d/tratamentos/clareamento.webp" alt="" width="513" height="992" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clareamento-m.webp"><img class="treat__art" src="assets/3d/tratamentos/clareamento.webp" alt="" width="513" height="992" loading="lazy" decoding="async"></picture>
             <h3>Clareamento dental</h3>
             <p>Clareamento com proteção da gengiva e acompanhamento, para um resultado bonito e seguro.</p>
           </li>
           <li class="treat__card">
-            <img class="treat__art" src="assets/3d/tratamentos/indiretas.webp" alt="" width="546" height="1083" style="--k: 1.1" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/indiretas-m.webp"><img class="treat__art" src="assets/3d/tratamentos/indiretas.webp" alt="" width="546" height="1083" style="--k: 1.1" loading="lazy" decoding="async"></picture>
             <h3>Restaurações indiretas</h3>
             <p>Peças feitas sob medida para recuperar dentes mais comprometidos, com resistência e estética.</p>
           </li>
           <li class="treat__card">
-            <img class="treat__art treat__art--lado" src="assets/3d/tratamentos/clinica.webp" alt="" width="1225" height="1006" style="--k: 1.02" loading="lazy" decoding="async">
+            <picture><source media="(max-width: 920px)" srcset="assets/3d/tratamentos/clinica-m.webp"><img class="treat__art treat__art--lado" src="assets/3d/tratamentos/clinica.webp" alt="" width="1225" height="1006" style="--k: 1.02" loading="lazy" decoding="async"></picture>
             <h3>Clínica geral</h3>
             <p>Consultas de rotina, limpeza e prevenção, para cuidar da saúde da boca antes que vire problema.</p>
           </li>
@@ -574,7 +604,7 @@
 <!-- ============ FOOTER ============ -->
 <footer class="footer" data-theme="dark">
   <div class="container footer__inner">
-    <img src="assets/img/logo-creme.png" alt="Dra. Giovanna Pezenti Cavalcante - Cirurgiã-Dentista" class="footer__logo">
+    <img src="assets/img/logo-creme.webp" alt="Dra. Giovanna Pezenti Cavalcante - Cirurgiã-Dentista" width="690" height="294" loading="lazy" class="footer__logo">
     <nav class="footer__nav" aria-label="Rodapé">
       <a href="#tratamentos">Tratamentos</a>
       <a href="#resultados">Resultados</a>
@@ -601,8 +631,8 @@
   <svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.6 14.6 0 0 0 5.6 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.7-.5z"/></svg>
 </a>
 
-<script src="script.js?v=20261130s"></script>
-<script src="scroll3d.js?v=20261130s"></script>
-<script src="motion.js?v=20261130v"></script>
+<script src="script.js?v=20261201s"></script>
+<script src="scroll3d.js?v=20261201v" onerror="document.documentElement.classList.remove('scrub')"></script>
+<script src="motion.js?v=20261201t"></script>
 </body>
 </html>

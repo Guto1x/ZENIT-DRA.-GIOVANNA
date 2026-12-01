@@ -110,7 +110,7 @@ const markCurrent = () => {
   if (endMarks.some(passed)) cur = null;
   navLinks.forEach(a => a.classList.toggle("is-current", a.getAttribute("href") === "#" + cur));
 };
-markCurrent();
+requestAnimationFrame(markCurrent); // sem forçar a montagem da página antes da hora
 window.addEventListener("scroll", markCurrent, { passive: true });
 
 // Links internos distantes: salto direto, sem atravessar todas as cenas animadas

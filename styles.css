@@ -5,20 +5,26 @@
 
 @font-face {
   font-family: "Magnolia";
-  src: url("assets/fonts/Magnolia Regular.ttf") format("truetype");
+  src: url("assets/fonts/magnolia-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Magnolia";
-  src: url("assets/fonts/Magnolia Medium.ttf") format("truetype");
+  src: url("assets/fonts/magnolia-medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: "Magnolia";
-  src: url("assets/fonts/Magnolia Bold.ttf") format("truetype");
+  src: url("assets/fonts/magnolia-bold.woff2") format("woff2");
   font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("assets/fonts/montserrat-latin.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -343,7 +349,7 @@ h1 em, h2 em { font-style: normal; color: var(--sage-500); }
 /* ---------- Footer ---------- */
 .footer { background: #242c23; color: var(--cream-100); padding: 4rem 0 1.6rem; }
 .footer__inner { display: flex; justify-content: space-between; align-items: center; gap: 2rem; flex-wrap: wrap; padding-bottom: 2.4rem; border-bottom: 1px solid rgba(239, 236, 229, .12); }
-.footer__logo { width: 230px; }
+.footer__logo { width: 230px; height: auto; }
 .footer__nav { display: flex; gap: 1.8rem; flex-wrap: wrap; font-size: .88rem; }
 .footer__nav a { opacity: .75; transition: opacity .2s; }
 @media (hover: hover) and (pointer: fine) { .footer__nav a:hover { opacity: 1; } }
@@ -628,9 +634,13 @@ p { color: #596055; text-wrap: pretty; }
 
 /* ---------- Vagas por onde o dente passa ---------- */
 .slot { aspect-ratio: 520 / 910; }
+.slot picture, .act__panel picture, .treat__card picture { display: contents; } picture > source { display: none; }
 .slot img, .slot canvas { display: block; width: 100%; height: 100%; }
 .traveler { position: fixed; inset: 0; z-index: 30; overflow: clip; pointer-events: none; }
-.traveler canvas { position: absolute; left: 0; top: 0; width: 520px; height: 910px; transform-origin: 0 0; }
+.traveler canvas { position: absolute; left: 0; top: 0; width: 520px; height: 910px; transform-origin: 0 0; will-change: transform; }
+/* Movidos pelo scroll a cada quadro (scroll3d.js): cada um na sua camada, sem repintar a tela inteira */
+.scrub .act__panel, .scrub .act__dra, .scrub .act__bio, .scrub .act__title, .scrub .act__intro { will-change: transform; }
+.scrub .act__glow { will-change: opacity; }
 .traveler.is-entering { animation: toothRise 1.1s var(--ease-out) both; }
 @keyframes toothRise { from { transform: translateY(75vh); } }
 
@@ -675,7 +685,7 @@ html:not(.scrub) .act__panel { display: grid; grid-template-columns: 1fr 1fr; al
 html:not(.scrub) .act__dra { position: relative; width: min(100%, 420px); height: auto; justify-self: center; }
 html:not(.scrub) .act__bio { position: relative; z-index: 1; order: -1; }
 html:not(.scrub) .slot:empty { display: none; }
-html:not(.scrub) .endo3d__stage { padding-bottom: calc(4rem + var(--sheet)); }
+html:is(:not(.scrub), .lite) .endo3d__stage { padding-bottom: calc(4rem + var(--sheet)); }
 
 /* ---------- Abertura (no scroll) ---------- */
 .scrub .act { height: 350vh; height: 350lvh; --dra-h: min(93svh, 62vw); --edge: max(var(--gutter), (100vw - 1600px) / 2); }
@@ -689,6 +699,7 @@ html:not(.scrub) .endo3d__stage { padding-bottom: calc(4rem + var(--sheet)); }
 .scrub .act__intro strong { color: #fff; }
 .scrub .act__panel { position: absolute; z-index: 1; inset: 0; clip-path: inset(80px 16px 16px 50% round 28px); }
 .scrub .act__glow { opacity: 0; }
+.scrub .act__dra { visibility: hidden; } /* scroll3d.js mostra quando ela sobe */
 /* a foto se dissolve no verde: sem corte reto antes dos números */
 .scrub .act__panel::after { content: ""; position: absolute; inset: auto 0 -2px; height: 26%; background: linear-gradient(rgba(45, 55, 44, 0), var(--green-900) 92%); }
 .scrub .act__bio { z-index: 1; }
@@ -720,21 +731,21 @@ html:not(.scrub) .endo3d__stage { padding-bottom: calc(4rem + var(--sheet)); }
 
 /* ---------- Endodontia ---------- */
 .endo3d { position: relative; background: var(--green-900); color: var(--cream-100); margin-top: -2px; } /* 2px sobre a cena anterior: sem linha entre as duas */
-.scrub .endo3d { height: 320vh; height: 320lvh; }
+.scrub:not(.lite) .endo3d { height: 320vh; height: 320lvh; }
 .endo3d__stage { padding: clamp(5rem, 10vw, 9rem) 0 0; overflow: clip; }
-.scrub .endo3d__stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: var(--header-h) 0 1rem; }
+.scrub:not(.lite) .endo3d__stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: var(--header-h) 0 1rem; }
 .endo3d__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .endo3d h2 { color: var(--cream-100); margin-bottom: .7em; }
 .endo3d__text { position: relative; z-index: 1; }
 .endo3d__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; max-width: 32rem; }
 .endo3d__steps li { font-size: clamp(1.2rem, 2vw, 1.75rem); line-height: 1.3; font-weight: 400; text-wrap: balance; }
-.scrub .endo3d__steps li { color: #a9afa3; transition: color 250ms ease; }
-.scrub .endo3d__steps li.is-on { color: #fff; }
+.scrub:not(.lite) .endo3d__steps li { color: #a9afa3; transition: color 250ms ease; }
+.scrub:not(.lite) .endo3d__steps li.is-on { color: #fff; }
 .endo3d__note { margin: 2.4rem 0 0; font-size: .9rem; color: var(--on-dark); }
 .endo3d__note a { color: var(--cream-100); text-decoration: underline; text-underline-offset: .3em; display: inline-block; padding: .6rem .3rem; }
 .endo3d__visual { position: relative; height: 80vh; height: 80svh; }
 .endo3d__visual > img { height: 100%; width: auto; max-width: none; margin-inline: auto; }
-.scrub .endo3d__visual > img, html:not(.scrub) .endo3d__frame { display: none; }
+.scrub:not(.lite) .endo3d__visual > img, html:is(:not(.scrub), .lite) .endo3d__frame, html:is(:not(.scrub), .lite) .endo3d__skip { display: none; }
 /* o quadro é mais largo à direita, por onde a frente do dente sai;
    23, 2% é a posição do centro do dente dentro dele */
 .endo3d__frame { position: absolute; top: 0; left: 36%; height: 100%; aspect-ratio: 950 / 970; transform: translateX(-23.2%); }
@@ -915,6 +926,7 @@ main > section[id], main > .cover[id], .cover__over[id] { scroll-margin-top: cal
   .act__intro .btn { flex: 1 1 100%; }
   .act__intro .text-link { padding: .5rem 0; }
   .scrub .act__word { top: calc(var(--header-h) + 3svh); }
+  .scrub .act__panel { clip-path: inset(var(--seam) 10px 10px round 22px); } /* igual ao início em scroll3d.js: não muda quando o JS chega */
   .scrub .act__hero { width: auto; padding: 0 calc(var(--gutter) + 14px) 2.2rem; align-content: end; gap: .9rem; }
   .scrub .act__hero .slot--hero { position: absolute; top: 4svh; left: 50%; height: calc(var(--seam) - var(--header-h)); width: auto; max-width: none; transform: translateX(-50%); }
   .scrub .act__title h1 { color: var(--cream-100); }
@@ -938,7 +950,7 @@ main > section[id], main > .cover[id], .cover__over[id] { scroll-margin-top: cal
   html:not(.scrub) .act__panel { grid-template-columns: 1fr; }
 
 
-  .scrub .endo3d { height: 270vh; height: 270lvh; }
+  .scrub:not(.lite) .endo3d { height: 270vh; height: 270lvh; }
   .endo3d__grid { grid-template-columns: 1fr; gap: 1.2rem; }
   .endo3d__visual { order: -1; height: 46svh; }
   .endo3d__frame { left: 50%; }
@@ -1143,10 +1155,11 @@ body { font-variant-ligatures: no-common-ligatures; }
 }
 /* Tambor: cada painel é fatiado em tiras finas sobre um cilindro, então as bordas se curvam de verdade */
 .treat__drum { position: absolute; top: 0; left: 50%; width: 0; height: 100%; transform-style: preserve-3d; will-change: transform; }
-.treat__strip { position: absolute; top: 0; height: 100%; overflow: hidden; backface-visibility: hidden; }
+.treat__face { position: absolute; top: 0; left: 0; width: 0; height: 100%; transform-style: preserve-3d; }
+.treat__strip { position: absolute; top: 0; height: 100%; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .treat__strip > .treat__card { position: absolute; top: 0; }
 .treat.is-scrub { --card-w: min(46vw, 44rem, 92svh); }
-.treat.is-scrub .treat__card { flex: none; width: var(--card-w); height: min(54svh, calc(var(--card-w) * .66)); min-height: 0; backface-visibility: hidden; }
+.treat.is-scrub .treat__card { flex: none; width: var(--card-w); height: min(54svh, calc(var(--card-w) * .66)); min-height: 0; }
 .treat.is-scrub .treat__progress { display: block; margin-top: clamp(1.2rem, 3svh, 2rem); height: 2px; padding: 0; background: var(--rule); }
 .treat__progress span { display: block; height: 100%; background: var(--green-900); transform-origin: left; transform: scaleX(0); }
 .treat.is-scrub .treat__progress { width: min(100% - 2 * var(--gutter), 22rem); }
@@ -1177,3 +1190,64 @@ body { font-variant-ligatures: no-common-ligatures; }
   .treat.is-scrub .treat__card { height: min(50svh, calc(var(--card-w) * .62)); }
   .treat.is-scrub .treat__progress { margin-top: .9rem; }
 }
+
+/* =========================================================
+   CELULAR: versão leve (html.lite, decidida no <head>)
+   Tratamentos em sequência, um embaixo do outro; dois por linha no tablet.
+   ========================================================= */
+.lite .treat__track { grid-template-columns: 1fr; gap: 1rem; }
+/* a ilustração tem um espaço só dela no alto: nunca encosta no texto */
+.lite .treat__card { --art: 10rem; min-height: 0; padding-top: calc(1.2rem + var(--art) * 1.1 + 1.2rem); justify-content: flex-start; }
+.lite .treat__art { top: 1.2rem; right: 1.2rem; height: calc(var(--art) * var(--k, 1)); max-width: none; }
+@media (min-width: 600px) { .lite .treat__track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* o raio-X já aparece inteiro, sem a cortina que revela a imagem */
+.lite .case__image::after { content: none !important; }
+
+/* Abertura no celular: a Dra. na frente do nome, com rolagem normal */
+html.lite .act, html.lite .act__stage { background: var(--green-900); color: var(--cream-100); }
+html.lite .act__stage {
+  --nome: clamp(4.2rem, 19.4vw, 10rem); --topo: calc(var(--header-h) + 2.4rem); --foto: clamp(17rem, 47svh, 30rem);
+  padding: var(--topo) 0 1rem;
+}
+html.lite .act__stage > .act__word { position: absolute; z-index: 1; left: 50%; translate: -50% 0; color: var(--cream-100); font-size: var(--nome); }
+html.lite .slot--hero { display: none; }
+html.lite .act__panel { display: contents; }
+html.lite .act__glow {
+  inset: 0 0 auto; height: calc(var(--topo) + var(--foto) + 6rem);
+  /* o brilho acaba antes da borda: sem linha perto do menu */
+  background: radial-gradient(52% 44% at 50% 54%, #87907f 0%, rgba(90, 101, 86, .75) 45%, rgba(45, 55, 44, 0) 100%);
+}
+/* a cabeça começa no meio das letras: a parte de cima do nome inteiro continua legível */
+html.lite .act__panel .act__dra {
+  position: absolute; z-index: 1; top: calc(var(--topo) + var(--nome) * .5); left: 0; right: 0; margin-inline: auto;
+  width: auto; max-width: none; height: calc(var(--foto) * 1.6);
+  -webkit-mask-image: linear-gradient(#000 36%, transparent 56%); mask-image: linear-gradient(#000 36%, transparent 56%);
+}
+html.lite .act__stage .act__hero { position: relative; z-index: 2; display: block; width: auto; margin: 0; padding: var(--foto) var(--gutter) 2.4rem; }
+html.lite .act__title h1 { color: var(--cream-100); font-size: clamp(1.5rem, 6.9vw, 3rem); margin-bottom: .5rem; }
+html.lite .act__title :is(em, .act__place) { color: var(--on-dark); }
+html.lite .act__title .act__place { margin: 0; line-height: 1.5; }
+html.lite .act__stage .act__intro { display: flex; flex-direction: column; max-width: none; margin-top: 1rem; }
+html.lite .act__intro .lead { order: 3; margin: 1.8rem 0 0; font-size: .98rem; color: #dcdfd5; }
+html.lite .act__intro strong { color: #fff; }
+html.lite .act__intro .text-link { display: none; }
+html.lite .act__stage .act__intro .btn--light { background: var(--cream-100); color: var(--green-900); }
+html.lite .act__stage .act__urgent { margin-top: .8rem; color: #dcdfd5; }
+html.lite .act__panel .act__bio { order: 0; padding: 0 var(--gutter) 1rem; }
+html.lite .act__bio h2 { color: var(--cream-100); }
+html.lite .act__bio > p { color: #dcdfd5; }
+/* tela baixa (iPhone com a barra do Safari): botão e urgência cabem na primeira tela */
+@media (max-height: 760px) { html.lite .act__stage { --topo: calc(var(--header-h) + 2rem); --foto: clamp(15rem, 39svh, 30rem); } }
+@media (max-height: 600px) { html.lite .act__stage { --foto: 12rem; } }
+/* entrada única e curta: só a foto se acomoda; o texto já nasce pronto */
+@media (prefers-reduced-motion: no-preference) {
+  html.lite .act__panel .act__dra { animation: heroSettle 600ms var(--ease-out) both; }
+  @keyframes heroSettle { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+}
+/* a abertura do celular é verde: o cabeçalho já nasce escuro e, quando o JS chega (.motion), .is-dark assume */
+html.lite:not(.motion) .header { background: var(--green-900); color: var(--cream-100); }
+html.lite:not(.motion) .header__icon { filter: brightness(0) invert(.93) sepia(.06); }
+html.lite:not(.motion) .header__dra { color: var(--on-dark); }
+html.lite:not(.motion) .header__cta { background: var(--cream-100); color: var(--green-900); }
+html.lite:not(.motion) .menu-toggle { background: transparent; box-shadow: inset 0 0 0 1px rgba(239, 236, 229, .35); }
+html.lite:not(.motion) .menu-toggle span { background: var(--cream-100); }
