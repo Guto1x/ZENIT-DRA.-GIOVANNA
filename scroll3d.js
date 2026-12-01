@@ -49,16 +49,20 @@
   if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "")) return root.classList.remove("scrub");
 
 
-  // O primeiro quadro vem já; os outros esperam a página abrir ou a pessoa começar a rolar
+  // O primeiro quadro vem já; os outros começam no primeiro sinal da pessoa (até mover o mouse)
+  // ou alguns segundos depois de a página abrir
   const calm = new Promise(done => {
     const idle = () => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 1500 }) : done());
-    ["scroll", "touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, done, { once: true, passive: true }));
-    if (document.readyState === "complete") idle(); else addEventListener("load", () => setTimeout(idle, 300));
+    ["pointermove", "scroll", "touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, done, { once: true, passive: true }));
+    const later = () => setTimeout(idle, 4000);
+    if (document.readyState === "complete") later(); else addEventListener("load", later);
   });
 
   /* ---------- Sequência de imagens desenhada em um canvas ---------- */
   function flipbook(canvas, base, count, loop) {
-    const ctx = canvas.getContext("2d");
+    // iniciar o canvas custa caro em máquinas sem placa de vídeo: o dente parado (quadro 0) é uma imagem
+    // comum (.is-poster, no CSS), e o canvas só nasce quando ele vai girar ou a página já está calma
+    let ctx = null, warm = !loop;
     const frames = new Array(count);
     let wanted = 0, drawn = -1, started = null;
     const nearest = i => {
@@ -72,6 +76,13 @@
     const paint = () => {
       const i = nearest(wanted);
       if (i < 0 || i === drawn) return;
+      if (!warm && i === 0) {
+        canvas.classList.add("is-poster");
+        drawn = 0;
+        return;
+      }
+      warm = true;
+      ctx = ctx || canvas.getContext("2d");
       const img = frames[i];
       const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
       if (canvas.width !== w || canvas.height !== h) {
@@ -80,6 +91,7 @@
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0);
+      canvas.classList.remove("is-poster");
       drawn = i;
       canvas.dataset.frame = i;
     };
@@ -114,6 +126,7 @@
           Array.from({ length: Math.ceil(count / s) }, (_, k) => k * s)))].filter(Boolean);
         (async () => {
           await calm;
+          if (!warm) { warm = true; drawn = -1; paint(); } // deixa o canvas pronto antes do primeiro giro
           const worker = async () => { while (order.length) await load(order.shift()); };
           await Promise.all(Array.from({ length: 6 }, worker));
         })();
@@ -340,7 +353,8 @@
     lastW = innerWidth;
     refresh();
   });
-  new ResizeObserver(refresh).observe(document.querySelector("main"));
+  new ResizeObserver(() => { if (!root.classList.contains("staged")) refresh(); }).observe(document.querySelector("main"));
+  addEventListener("laid", refresh);
   document.fonts && document.fonts.ready.then(refresh);
   reduced.addEventListener("change", choose);
   short.addEventListener("change", choose);

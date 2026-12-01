@@ -103,6 +103,7 @@ const navLinks = [...nav.querySelectorAll('a[href^="#"]:not(.btn)')];
 const sections = navLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
 const endMarks = [...document.querySelectorAll("#agendar, .footer")];
 const markCurrent = () => {
+  if (document.documentElement.classList.contains("staged")) return; // ainda há seções por montar
   const y = window.innerHeight * 0.35;
   const passed = el => el.getBoundingClientRect().top <= y;
   let cur = null;
@@ -112,6 +113,7 @@ const markCurrent = () => {
 };
 requestAnimationFrame(markCurrent); // sem forçar a montagem da página antes da hora
 window.addEventListener("scroll", markCurrent, { passive: true });
+window.addEventListener("laid", markCurrent);
 
 // Links internos distantes: salto direto, sem atravessar todas as cenas animadas
 document.addEventListener("click", e => {
@@ -135,7 +137,7 @@ track.innerHTML = REVIEWS.map(r => `
       <span class="review__avatar">${initials(r.name)}</span>
       <div>
         <strong>${r.name}</strong>
-        <div class="stars" role="img" aria-label="5 de 5 estrelas">★★★★★</div>
+        <div class="stars" role="img" aria-label="5 de 5 estrelas"></div>
       </div>
       <span class="review__g">Google</span>
     </div>

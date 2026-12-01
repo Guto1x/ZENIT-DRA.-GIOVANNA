@@ -11,6 +11,7 @@
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const lite = root.classList.contains("lite"); // celular: versão leve
+  const staged = () => root.classList.contains("staged"); // seções ainda entrando: mede só no fim ("laid")
   const clamp = v => Math.min(1, Math.max(0, v));
   root.classList.add("motion");
 
@@ -35,7 +36,8 @@
     room = Math.min(innerWidth * 0.08, parseFloat(getComputedStyle(main).paddingLeft) - 6);
     pressTop = press.getBoundingClientRect().top + scrollY;
   };
-  new ResizeObserver(() => { measure(); ask(); }).observe(document.body);
+  new ResizeObserver(() => { if (!staged()) { measure(); ask(); } }).observe(document.body);
+  addEventListener("laid", () => { hold(); measure(); ask(); });
   const open = () => {
     pending = 0;
     let next = "";
@@ -146,7 +148,7 @@
     });
   };
   const tMeasure = () => {
-    if (!tOn) return;
+    if (!tOn || staged()) return;
     scene.style.height = "";
     const W = cards[0].offsetWidth, H = cards[0].offsetHeight;
     const gap = cards[1].offsetLeft - cards[0].offsetLeft - W;
@@ -186,7 +188,8 @@
   };
   addEventListener("scroll", () => { if (tOn && !tFrame) tFrame = requestAnimationFrame(tRender); }, { passive: true });
   addEventListener("resize", tMeasure);
-  new ResizeObserver(() => requestAnimationFrame(tMeasure)).observe(document.querySelector("main"));
+  new ResizeObserver(() => { if (!staged()) requestAnimationFrame(tMeasure); }).observe(document.querySelector("main"));
+  addEventListener("laid", () => tMeasure());
   document.fonts && document.fonts.ready.then(tMeasure);
   reduced.addEventListener("change", tChoose);
   shortScreen.addEventListener("change", tChoose);
